@@ -83,22 +83,19 @@ $ewu_id = $_SESSION['ewu_id'];
 
     <?php if ($role == "Admin") { ?>
 
-        <h2>Admin Dashboard</h2>
+    <h2>Admin Dashboard</h2>
 
-        <div class="menu">
+    <div class="menu">
 
-            <a href="manage_users.php">Manage Users</a>
+        <a href="manage_users.php">Manage Users</a>
 
-            <a href="manage_bookings.php">Manage Bookings</a>
+        <a href="manage_bookings.php">Manage Bookings</a>
 
-            <a href="parking_slots.php">Parking Slots</a>
+        <a href="parking_slots.php">Parking Slots</a>
 
-            <a href="reports.php">Reports</a>
+    </div>
 
-        </div>
-
-
-    <?php } elseif ($role == "Student") { ?>
+  <?php  } elseif ($role == "Student") { ?>
 
         <h2>Student Dashboard</h2>
 
@@ -166,3 +163,4 @@ $ewu_id = $_SESSION['ewu_id'];
 
 </body>
 </html>
+
