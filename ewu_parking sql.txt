@@ -1,0 +1,158 @@
+CREATE DATABASE ewu_parking;
+
+USE ewu_parking;
+
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    ewu_id VARCHAR(50) UNIQUE NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('Admin', 'Student', 'Faculty', 'Guard') NOT NULL
+);
+
+CREATE TABLE parking_zones (
+    zone_id INT AUTO_INCREMENT PRIMARY KEY,
+    zone_name VARCHAR(100) NOT NULL,
+    vehicle_type ENUM('Car', 'Bike') NOT NULL
+);
+
+CREATE TABLE vehicles (
+    vehicle_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    vehicle_type ENUM('Car', 'Bike') NOT NULL,
+    registration_number VARCHAR(50) UNIQUE NOT NULL,
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE parking_slots (
+    slot_id INT AUTO_INCREMENT PRIMARY KEY,
+    zone_id INT NOT NULL,
+    slot_number VARCHAR(20) NOT NULL,
+    slot_status ENUM(
+        'Available',
+        'Booked',
+        'Occupied',
+        'Exit Pending',
+        'Unavailable'
+    ) DEFAULT 'Available',
+
+    UNIQUE (zone_id, slot_number),
+
+    FOREIGN KEY (zone_id)
+    REFERENCES parking_zones(zone_id)
+);
+
+CREATE TABLE bookings (
+    booking_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    vehicle_id INT NOT NULL,
+    slot_id INT NOT NULL,
+    booking_date DATE NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+
+    booking_status ENUM(
+        'Booked',
+        'Active',
+        'Exit Pending',
+        'Completed',
+        'Cancelled'
+    ) DEFAULT 'Booked',
+
+    actual_entry_time DATETIME NULL,
+    actual_exit_time DATETIME NULL,
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id),
+
+    FOREIGN KEY (vehicle_id)
+    REFERENCES vehicles(vehicle_id),
+
+    FOREIGN KEY (slot_id)
+    REFERENCES parking_slots(slot_id)
+);
+
+CREATE TABLE notifications (
+    notification_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    booking_id INT NOT NULL,
+    event_type VARCHAR(50) NOT NULL,
+    message TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_read TINYINT(1) DEFAULT 0,
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id),
+
+    FOREIGN KEY (booking_id)
+    REFERENCES bookings(booking_id)
+);
+
+
+CREATE TABLE user_audit (
+    audit_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT,
+    ewu_id VARCHAR(50),
+    name VARCHAR(100),
+    email VARCHAR(100),
+    role VARCHAR(20),
+    action_type VARCHAR(20),
+    action_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+DELIMITER //
+
+CREATE TRIGGER after_user_delete
+AFTER DELETE ON users
+FOR EACH ROW
+BEGIN
+    INSERT INTO user_audit
+    (user_id, ewu_id, name, email, role, action_type)
+    VALUES
+    (
+        OLD.user_id,
+        OLD.ewu_id,
+        OLD.name,
+        OLD.email,
+        OLD.role,
+        'DELETE'
+    );
+END //
+
+DELIMITER ;
+
+DELIMITER //
+
+
+CREATE PROCEDURE get_user_bookings(IN p_user_id INT)
+BEGIN
+    SELECT
+        b.booking_id,
+        u.user_id,
+        u.name,
+        v.registration_number,
+        v.vehicle_type,
+        p.slot_number,
+        z.zone_name,
+        b.booking_date,
+        b.start_time,
+        b.end_time,
+        b.booking_status
+    FROM bookings b
+    JOIN users u
+        ON b.user_id = u.user_id
+    JOIN vehicles v
+        ON b.vehicle_id = v.vehicle_id
+    JOIN parking_slots p
+        ON b.slot_id = p.slot_id
+    JOIN parking_zones z
+        ON p.zone_id = z.zone_id
+    WHERE b.user_id = p_user_id;
+END //
+
+DELIMITER ;
